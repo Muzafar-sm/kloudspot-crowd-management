@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Brand teal sampled from the Figma prototype */
+  --color-brand-50: #eef8f7;
+  --color-brand-100: #d5eeec;
+  --color-brand-200: #aedcd8;
+  --color-brand-300: #7fc4be;
+  --color-brand-400: #4fa8a1;
+  --color-brand-500: #2a948c;
+  --color-brand-600: #13827a;
+  --color-brand-700: #0f6b65;
+  --color-brand-800: #0f5551;
+  --color-brand-900: #0d3f3c;
+  --color-brand-950: #0a2826;
+
+  --color-ink-50: #f7f8f9;
+  --color-ink-100: #eef0f2;
+  --color-ink-200: #dde1e5;
+  --color-ink-300: #c3c9cf;
+  --color-ink-400: #98a1aa;
+  --color-ink-500: #6b7580;
+  --color-ink-600: #505a64;
+  --color-ink-700: #3a434c;
+  --color-ink-800: #262d33;
+  --color-ink-900: #171c21;
+
+  --color-surface: #f4f6f7;
+  --color-surface-muted: #f0f2f4;
+  --color-line: #e3e7ea;
+
+  --color-success-50: #ecfdf3;
+  --color-success-200: #abefc6;
+  --color-success-500: #17b26a;
+  --color-success-600: #079455;
+  --color-success-700: #067647;
+  --color-warning-50: #fffaeb;
+  --color-warning-200: #fedf89;
+  --color-warning-500: #f79009;
+  --color-warning-700: #b54708;
+  --color-danger-50: #fef3f2;
+  --color-danger-200: #fecdca;
+  --color-danger-500: #f04438;
+  --color-danger-600: #d92d20;
+  --color-danger-700: #b42318;
+  --color-info-50: #eff8ff;
+  --color-info-200: #b2ddff;
+  --color-info-700: #175cd3;
+
+  /* Demographic series (colour-blind-safe pair with strong luminance contrast) */
+  --color-male: #2a7f8c;
+  --color-female: #e0779b;
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 4px 8px -4px rgb(16 24 40 / 0.08);
+
+  --animate-toast-in: toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 200ms ease-out;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-surface text-ink-800 font-sans; }
+  :focus-visible { outline-color: var(--color-brand-500); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+/* Recharts focus ring cleanup */
+.recharts-wrapper .recharts-surface:focus { outline: none; }
