@@ -18,7 +18,7 @@ All business data comes from the staging backend. There are no mocks, fixtures o
 | **Protected routes** | `/overview` and `/entries` require a session; unknown routes inside the app show a 404 page. |
 | **Site & day selection** | Site picker fed by `GET /api/sites`; day picker (previous/next/today, future days disabled). Calculations and display use the **site's timezone**. The selected site persists; the selected day persists per tab. |
 | **Overview — KPIs** | Live Occupancy (socket), Today's Footfall, Average Dwell Time, each with an icon, skeleton, error + retry, and a comparison against the same elapsed window yesterday (or the previous full day) computed from a second API call. |
-| **Overview — charts** | Hourly occupancy area chart with a **LIVE** marker and live data point; male/female donut (percentages computed from API counts, raw counts shown too); male vs female hourly trend. Tooltips, axis labels, and loading/empty/error states. |
+| **Overview — charts** | Hourly occupancy area chart with a **LIVE** marker and live data point; male/female donut showing each gender's share and average number on site; male vs female hourly trend. Tooltips, axis labels, and loading/empty/error states. |
 | **Crowd Entries** | Visitor, gender, zone, entry, exit and dwell columns; **server-side pagination** (`pageNumber`/`pageSize`) with page size selector and ellipsis pager; page state in the URL; "Still inside" badge for open sessions today ("No exit recorded" for past days). |
 | **Real-time** | One authenticated Socket.IO connection per session: connection-status pill, alert toasts (max 3, auto-dismiss), notification bell with unread count and history, live occupancy aggregated per site, reconnection handling, and listener cleanup. |
 | **UX polish** | Responsive layout (collapsible sidebar on desktop, drawer on mobile), keyboard focus styles, skip link, ARIA labels/live regions, reduced-motion support, and a notice when the backend is responding slowly. |
@@ -105,7 +105,8 @@ npm run dev                    # http://localhost:5173
 | `VITE_API_BASE_URL` | yes | REST API origin, no trailing slash. Staging: `https://hiring-dev.internal.kloudspot.com` |
 | `VITE_SOCKET_URL` | no | Socket.IO origin. Defaults to `VITE_API_BASE_URL`. |
 
-The app throws a clear error at startup if `VITE_API_BASE_URL` is missing. No secrets are needed: credentials
+If `VITE_API_BASE_URL` is missing or invalid, the app shows an "Application is not configured" screen
+instead of a blank page. No secrets are needed: credentials
 are typed by the user at runtime. `.env*` files other than `.env.example` are git-ignored.
 
 ### Scripts
@@ -124,7 +125,9 @@ are typed by the user at runtime. `.env*` files other than `.env.example` are gi
 1. Import the repository in Vercel; it detects Vite automatically (build `npm run build`, output `dist`).
 2. Add `VITE_API_BASE_URL` (and optionally `VITE_SOCKET_URL`) under **Project → Settings → Environment
    Variables**.
-3. Deploy. `vercel.json` rewrites every path to `index.html`, so refreshing `/overview` or `/entries` works.
+3. Deploy. `vercel.json` rewrites every path to `index.html`, so refreshing `/overview` or `/entries` works. It
+   also sets basic security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`) and long-lived
+   caching for hashed assets.
 
 The backend sends `Access-Control-Allow-Origin: *` and uses bearer tokens rather than cookies, so the app can
 call it directly from any origin and needs no proxy.
@@ -167,8 +170,9 @@ How the dashboard maps to the API:
 * **"Today"** runs from local midnight in the site's timezone to *now*. A past day covers the full local day.
 * **Comparisons** use the same endpoint over the previous day's matching window (e.g. 00:00–14:30 yesterday
   vs 00:00–14:30 today). They're requested after the headline values arrive, so they don't slow them down.
-* **Demographic percentages** are computed from the `male`/`female` counts the API returns; the raw counts are
-  shown next to them.
+* **Demographics:** each bucket's `male`/`female` values are that hour's *average* visitors on site by gender
+  (checked against the API: `male + female` equals the occupancy bucket's `avg`). The donut therefore shows
+  the mean over the hours with visitors and each gender's share, never a sum of hourly averages.
 * **Live Occupancy** shows the `live_occupancy` socket value when one has arrived. Until then it shows the
   latest hourly average from the occupancy API, labelled as such. For past days the card becomes **Peak
   Occupancy** (the highest hourly average that day).
@@ -189,6 +193,7 @@ Client behaviour (`services/socket.service.ts`, `context/RealtimeContext.tsx`):
 * Automatic reconnection with exponential back-off (1s → 15s). The header pill shows
   Connecting / Live / Reconnecting / Disconnected / Error.
 * An authentication failure stops retries and signs the user out, since the token is expired or invalid.
+* Sites and zones in events are matched by id **or** name.
 * Payloads pass through `realtime.normalize.ts`, which validates types, accepts common field spellings,
   unwraps `{ data }` envelopes and JSON strings, and **drops malformed events** instead of throwing.
 

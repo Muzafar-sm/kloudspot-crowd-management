@@ -42,6 +42,9 @@ export function useAsync<T>(
   useEffect(() => {
     const run = loaderRef.current
     if (!run) {
+      // Inputs are incomplete (e.g. waiting on another request): never keep
+      // a result that belonged to the previous inputs.
+      if (!keepRef.current) setData(null)
       setLoading(false)
       return
     }

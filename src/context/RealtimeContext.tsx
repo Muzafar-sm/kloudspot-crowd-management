@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext'
 import { createRealtimeConnection, SOCKET_EVENTS } from '@/services/socket.service'
 import { normalizeAlert, normalizeLiveOccupancy } from '@/services/realtime.normalize'
 import type { ConnectionStatus, CrowdAlert, LiveOccupancyUpdate } from '@/types/realtime'
+import type { Site } from '@/types/api'
 
 const MAX_ALERTS = 100
 
@@ -131,15 +132,18 @@ export const useAlerts = () => useRequired(AlertsContext, 'useAlerts')
 /**
  * Live occupancy for a site: a site-level update if the server sends one,
  * otherwise the sum of the latest per-zone updates for that site's zones.
+ * Sites and zones are matched by id or by name, since the payload format
+ * is unconfirmed (see realtime.normalize.ts).
  */
 // eslint-disable-next-line react-refresh/only-export-components
-export function useLiveOccupancy(siteId: string | null, zoneIds: readonly string[]): LiveOccupancyUpdate | null {
+export function useLiveOccupancy(site: Site | null): LiveOccupancyUpdate | null {
   const { latest } = useRequired(OccupancyContext, 'useLiveOccupancy')
   return useMemo(() => {
-    if (!siteId) return null
-    const siteLevel = latest.get(`site:${siteId}`)
-    const zones = zoneIds
-      .map((z) => latest.get(`zone:${z}`))
+    if (!site) return null
+    const siteId = site.siteId
+    const siteLevel = latest.get(`site:${site.siteId}`) ?? latest.get(`site:${site.name}`)
+    const zones = site.zones
+      .map((z) => latest.get(`zone:${z.zoneId}`) ?? latest.get(`zone:${z.name}`))
       .filter((u): u is LiveOccupancyUpdate => u !== undefined)
     if (zones.length > 0) {
       const newest = zones.reduce((a, b) => (b.receivedAt > a.receivedAt ? b : a))
@@ -149,5 +153,5 @@ export function useLiveOccupancy(siteId: string | null, zoneIds: readonly string
       }
     }
     return siteLevel ?? null
-  }, [latest, siteId, zoneIds])
+  }, [latest, site])
 }

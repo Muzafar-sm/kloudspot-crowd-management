@@ -14,6 +14,13 @@ export function formatNumber(value: number): string {
   return numberFmt.format(Math.round(value))
 }
 
+const averageFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
+
+/** Averages keep one decimal (e.g. "63.2") — the API returns hourly means. */
+export function formatAverage(value: number): string {
+  return averageFmt.format(value)
+}
+
 /** "08min 30sec" style used by the design for the dwell KPI. */
 export function formatDwellKpi(minutes: number): string {
   const totalSec = Math.round(minutes * 60)

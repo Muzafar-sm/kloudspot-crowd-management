@@ -43,8 +43,7 @@ function OverviewContent({ site }: { site: Site }) {
   const { day, isToday } = useSite()
   const { range, kpis, previous, occupancy, demographics } = useOverviewData(site, day)
   const now = useNow(15_000)
-  const zoneIds = useMemo(() => site.zones.map((z) => z.zoneId), [site])
-  const live = useLiveOccupancy(site.siteId, zoneIds)
+  const live = useLiveOccupancy(site)
   const liveForView = isToday ? live : null
 
   const dayDomain = useMemo<[number, number]>(
@@ -70,11 +69,16 @@ function OverviewContent({ site }: { site: Site }) {
     () => (demographics.data?.buckets ?? []).filter((b) => b.utc < rangeEnd),
     [demographics.data, rangeEnd],
   )
-  const demoTotals = useMemo(
-    () => demoBuckets.reduce((acc, b) => ({ male: acc.male + b.male, female: acc.female + b.female }), { male: 0, female: 0 }),
-    [demoBuckets],
-  )
-  const hasDemographics = demoTotals.male + demoTotals.female > 0
+  // Each bucket is the hour's average male/female presence, so the summary
+  // is the mean over hours that had visitors — summing would yield
+  // meaningless person-hours.
+  const demoAverages = useMemo(() => {
+    const active = demoBuckets.filter((b) => b.male + b.female > 0)
+    if (active.length === 0) return { male: 0, female: 0 }
+    const sum = active.reduce((acc, b) => ({ male: acc.male + b.male, female: acc.female + b.female }), { male: 0, female: 0 })
+    return { male: sum.male / active.length, female: sum.female / active.length }
+  }, [demoBuckets])
+  const hasDemographics = demoAverages.male + demoAverages.female > 0
 
   const slow = useSlowFlag(kpis.loading || occupancy.loading || demographics.loading)
 
@@ -223,7 +227,7 @@ function OverviewContent({ site }: { site: Site }) {
         </SectionTitle>
         <div className="grid gap-4 lg:grid-cols-3">
           <Card>
-            <CardHeader title="Gender Distribution" subtitle="Share of entry/exit events by gender" />
+            <CardHeader title="Gender Distribution" subtitle="Average share of visitors on site" />
             <div className="p-5">
               {demographics.loading && !demographics.data ? (
                 <div className="flex items-center gap-6">
@@ -238,12 +242,12 @@ function OverviewContent({ site }: { site: Site }) {
               ) : !hasDemographics ? (
                 <EmptyState compact title="No demographic data" description="No visitor activity in this period." />
               ) : (
-                <DemographicsDonut male={demoTotals.male} female={demoTotals.female} />
+                <DemographicsDonut male={demoAverages.male} female={demoAverages.female} />
               )}
             </div>
           </Card>
           <Card className="lg:col-span-2">
-            <CardHeader title="Demographics Analysis" subtitle="Male vs female activity per hour" />
+            <CardHeader title="Demographics Analysis" subtitle="Average male and female visitors on site, per hour" />
             {demographics.loading && !demographics.data ? (
               <ChartSkeleton />
             ) : demographics.error && !demographics.data ? (

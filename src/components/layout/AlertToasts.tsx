@@ -3,9 +3,17 @@ import { X } from 'lucide-react'
 import { useAlerts } from '@/context/RealtimeContext'
 import { useSite } from '@/context/SiteContext'
 import type { CrowdAlert } from '@/types/realtime'
+import type { Site } from '@/types/api'
 import { AlertItem } from './AlertItem'
 
 const MAX_VISIBLE = 3
+
+/** Alerts with no site information are shown everywhere; others must match by id or name. */
+function alertConcernsSite(alert: CrowdAlert, site: Site): boolean {
+  const ref = [alert.siteId, alert.siteName].filter((v): v is string => Boolean(v))
+  if (ref.length === 0) return true
+  return ref.some((v) => v === site.siteId || v.toLowerCase() === site.name.toLowerCase())
+}
 const TTL_MS = 6_000
 
 /**
@@ -17,16 +25,15 @@ export function AlertToasts() {
   const { subscribe } = useAlerts()
   const { site, sites } = useSite()
   const [toasts, setToasts] = useState<CrowdAlert[]>([])
-  const siteId = site?.siteId ?? null
   const siteNames = useMemo(() => new Map(sites.map((s) => [s.siteId, s.name])), [sites])
 
   useEffect(
     () =>
       subscribe((alert) => {
-        if (alert.siteId && siteId && alert.siteId !== siteId) return
+        if (site && !alertConcernsSite(alert, site)) return
         setToasts((prev) => [alert, ...prev].slice(0, MAX_VISIBLE))
       }),
-    [subscribe, siteId],
+    [subscribe, site],
   )
 
   useEffect(() => {

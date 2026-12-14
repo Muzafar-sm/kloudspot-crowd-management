@@ -1,4 +1,4 @@
-import { formatNumber } from '@/lib/format'
+import { formatAverage } from '@/lib/format'
 
 export interface TooltipRow {
   label: string
@@ -19,7 +19,7 @@ export function ChartTooltipCard({ title, rows }: Props) {
         <p key={r.label} className="flex items-center gap-2 text-ink-600">
           <span className="h-2 w-2 rounded-full" style={{ background: r.color }} aria-hidden />
           {r.label}
-          <span className="ml-auto pl-3 font-semibold tabular-nums text-ink-900">{formatNumber(r.value)}</span>
+          <span className="ml-auto pl-3 font-semibold tabular-nums text-ink-900">{formatAverage(r.value)}</span>
         </p>
       ))}
     </div>
