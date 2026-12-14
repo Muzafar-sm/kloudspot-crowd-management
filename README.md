@@ -94,7 +94,7 @@ Requirements: Node.js 20+ (developed on Node 22) and npm.
 
 ```bash
 npm install
-cp .env.example .env.local     # defaults point to the staging backend
+cp .env.example .env.local     # then set VITE_API_BASE_URL (staging value below)
 npm run dev                    # http://localhost:5173
 ```
 
